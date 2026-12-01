@@ -190,15 +190,15 @@
         h("div", null,
           h("span", { class: "eyebrow" }, "A men's style guide"),
           h("h1", null, "Know what to wear, and ", h("em", null, "why it works.")),
-          h("p", { class: "lede" }, "Thread & Form teaches the fundamentals: how clothes are made, how they should fit, how colors combine, and how to build a wardrobe that works for years. It explains the reasoning, so you can make your own decisions."),
-          h("div", { class: "btns" }, h("a", { class: "btn", href: "#/encyclopedia" }, "Open the encyclopedia"), h("a", { class: "btn ghost", href: "#/builder" }, "Build an outfit"))),
+          h("p", { class: "lede" }, "Most style advice tells you what to wear. This site tells you why it works, so you can decide for yourself. Learn how clothes should fit, how colors combine, and which few pieces to buy first. Then get a plan built around your life, your frame and your budget."),
+          h("div", { class: "btns" }, h("a", { class: "btn", href: "#/profile" }, "Make my style plan"), h("a", { class: "btn ghost", href: "#/encyclopedia" }, "Browse the encyclopedia"))),
         h("div", { class: "hero-art" }, hero.map((o) => h("a", { href: "#/outfit/" + o.id, "aria-label": o.n }, tile(figure(o.pieces, o.n), "fig"))))),
       h("div", { class: "wrap" }, h("div", { class: "ribbon rv" }, h("span", { class: "mono" }, "The working palette"), h("div", { class: "ribbon-sw" }, ["navy", "charcoal", "stone", "camel", "olive", "burgundy", "rust", "cream"].map((id) => { const c = TF.palette.find((x) => x.id === id); return h("a", { href: "#/color", style: "background:" + c.hex + ";color:" + (hexToHsl(c.hex)[2] > 0.6 ? "#1F1F1F" : "#fff"), title: c.n, "aria-label": c.n }, h("span", null, c.n)); })))),
       h("div", { class: "wrap" },
         h("div", { class: "pillars rv" },
-          h("a", { class: "pillar", href: "#/styles" }, h("span", { class: "num" }, "01"), h("h3", null, "Styles"), h("p", null, "Business, casual and seasonal dress, with the occasions, key pieces and mistakes for each."), h("span", { class: "more" }, "Browse styles")),
-          h("a", { class: "pillar", href: "#/encyclopedia" }, h("span", { class: "num" }, "02"), h("h3", null, "Encyclopedia"), h("p", null, "Fifty garments from caps to sandals: what they are, how they fit, and when to wear them."), h("span", { class: "more" }, "Search the encyclopedia")),
-          h("a", { class: "pillar", href: "#/builder" }, h("span", { class: "num" }, "03"), h("h3", null, "Tools"), h("p", null, "An outfit builder with stylist notes, a style finder, a color matcher and a wardrobe checklist."), h("span", { class: "more" }, "Try the builder")))),
+          h("a", { class: "pillar", href: "#/styles" }, h("span", { class: "num" }, "01"), h("h3", null, "Styles"), h("p", null, "Dress codes explained plainly: what each one asks for, which pieces carry it, and where people go wrong."), h("span", { class: "more" }, "Browse styles")),
+          h("a", { class: "pillar", href: "#/encyclopedia" }, h("span", { class: "num" }, "02"), h("h3", null, "Encyclopedia"), h("p", null, "Fifty garments, each with an honest verdict: what it is, how it should fit, and whether you need it."), h("span", { class: "more" }, "Search the encyclopedia")),
+          h("a", { class: "pillar", href: "#/builder" }, h("span", { class: "num" }, "03"), h("h3", null, "Tools"), h("p", null, "Build an outfit, check a color, or answer six questions and get a plan that fits your life."), h("span", { class: "more" }, "Try the builder")))),
       h("section", { class: "section" }, h("div", { class: "wrap" },
         secHead("From the lookbook", ["All outfits", "#/lookbook"]),
         h("div", { class: "grid g4" }, ["interview-grey", "smart-everyday", "autumn-layers", "winter-overcoat"].map((i) => outfitCard(outfitById[i]))))),
@@ -220,7 +220,7 @@
   V.styles = () => {
     const groups = uniq(TF.styles.map((s) => s.group));
     return h("div", { class: "view wrap" },
-      pageHead("Style categories", "Dressing for the occasion", "Each page explains the dress code, the key pieces, the tips and the common mistakes, with outfits you can open and adapt."),
+      pageHead("Style categories", "Dressing for the occasion", "Each page covers what the dress code expects, the pieces that carry it, the tips worth knowing and the mistakes to avoid. Outfits you can open and adapt are at the bottom."),
       groups.map((g) => h("section", { class: "section" },
         secHead(g),
         h("div", { class: "grid g4" }, TF.styles.filter((s) => s.group === g).map((s) => {
@@ -234,7 +234,7 @@
     const idx = TF.styles.indexOf(s), next = TF.styles[(idx + 1) % TF.styles.length];
     return h("div", { class: "view wrap" },
       h("div", { class: "crumb" }, link("#/styles", "Styles"), " / ", s.group),
-      pageHead(s.group, s.n, s.line),
+      pageHead(s.group, s.n, s.line), take(TF.takes.styles[s.id], "The short version"),
       h("section", { class: "section two" },
         h("div", null, h("h2", null, "What it means"), h("p", { class: "lede", style: "margin-top:16px" }, s.intro)),
         h("div", null, h("h4", { style: "margin-bottom:10px" }, "Suitable occasions"), list(s.occ, "checks"))),
@@ -278,7 +278,7 @@
       results.replaceChildren(res.length ? h("div", { class: "grid g4" }, res.map((i) => itemCard(i))) : h("p", { class: "empty" }, "Nothing matches. Try fewer filters or a simpler word."));
       observe(results);
     }
-    const view = h("div", { class: "view wrap" }, pageHead("The clothing encyclopedia", "Fifty garments, head to toe", "Search by name or by what you need it for, then filter by category, occasion, season and style."), controls, count, results);
+    const view = h("div", { class: "view wrap" }, pageHead("The clothing encyclopedia", "Fifty garments, head to toe", "Search by name or by need, then filter by category, occasion, season and style. Every entry ends with a verdict."), controls, count, results);
     draw(); return view;
   };
 
@@ -300,7 +300,7 @@
       h("div", { class: "crumb" }, link("#/encyclopedia", "Encyclopedia"), " / ", it.g),
       h("div", { class: "item-top" },
         h("div", null, holder, rowSw),
-        h("div", null, h("span", { class: "eyebrow" }, it.g), h("h1", { style: "margin-bottom:20px" }, it.n), h("p", { class: "lede" }, it.what),
+        h("div", null, h("span", { class: "eyebrow" }, it.g), h("h1", { style: "margin-bottom:20px" }, it.n), h("p", { class: "lede" }, it.what), take(TF.takes.items[it.id]),
           tags([].concat(it.o, it.s, it.st)))),
       h("section", { class: "section" }, h("div", { class: "facts" },
         f("History and background", h("p", null, it.hist)),
@@ -329,7 +329,7 @@
       controls.replaceChildren(h("div", { class: "controls" }, chipGroup(cats, st.c, (v) => { st.c = v; draw(); }, "Category"), select(seasons.map((x) => [x, x]), st.s, (v) => { st.s = v; draw(); }, "Season")));
     }
     draw();
-    return h("div", { class: "view wrap" }, pageHead("Outfit inspiration", "The lookbook", "Complete head-to-toe outfits. Open any look to see the pieces, the colors, and the reasoning behind them."), controls, count, grid);
+    return h("div", { class: "view wrap" }, pageHead("Outfit inspiration", "The lookbook", "Complete outfits, each with its reasoning. Open one and read why the pieces work together before you copy it."), controls, count, grid);
   };
 
   V.outfit = (id) => {
@@ -344,7 +344,7 @@
           h("div", { class: "meta" },
             h("div", null, h("span", { class: "mono" }, "Occasion"), h("b", null, o.occ.join(", "))), h("div", null, h("span", { class: "mono" }, "Season"), h("b", null, o.season.join(", "))),
             h("div", null, h("span", { class: "mono" }, "Palette"), h("b", null, o.palette)), h("div", null, h("span", { class: "mono" }, "Style"), h("b", null, o.st.join(", ")))),
-          h("h3", { style: "margin:34px 0 8px" }, "Why the pieces work together"), h("p", { class: "lede" }, o.why),
+          take(TF.takes.outfits[o.id]), h("h3", { style: "margin:34px 0 8px" }, "Why the pieces work together"), h("p", { class: "lede" }, o.why),
           h("h3", { style: "margin:34px 0 8px" }, "The pieces"),
           h("ul", { class: "piece-list" }, pcs.map(([lab, p]) => h("li", null, tile(art(p.id, p.c)), h("div", null, h("span", { class: "mono" }, lab), h("div", null, link("#/item/" + p.id, byId[p.id].n), " in ", colorName(p.c).toLowerCase()))))),
           h("h3", { style: "margin:34px 0 8px" }, "Alternative combinations"), list(o.alts, "checks"),
@@ -352,7 +352,7 @@
   };
 
   V.guides = () => h("div", { class: "view wrap" },
-    pageHead("Style rules and fashion knowledge", "Guides", "Short, specific articles on building a wardrobe, buying well and avoiding the usual mistakes."),
+    pageHead("Style rules and fashion knowledge", "Guides", "Short, specific and opinionated. Read the first paragraph and you will know whether it helps."),
     h("div", { class: "rows", style: "padding-bottom:70px" }, TF.guides.map((g) => h("a", { class: "row rv", href: "#/guide/" + g.id }, h("span", { class: "mono" }, g.mins + " min read"), h("div", null, h("h3", null, g.n), h("p", null, g.line)), h("span", { class: "more" }, "Read")))));
 
   V.guide = (id) => {
@@ -360,7 +360,7 @@
     const i = TF.guides.indexOf(g), nxt = TF.guides[(i + 1) % TF.guides.length], prv = TF.guides[(i - 1 + TF.guides.length) % TF.guides.length];
     return h("div", { class: "view wrap" },
       h("div", { class: "crumb" }, link("#/guides", "Guides")),
-      h("div", { class: "article" }, h("span", { class: "eyebrow" }, g.mins + " min read"), h("h1", { style: "font-size:clamp(38px,5vw,60px);margin-bottom:16px" }, g.n), h("p", { class: "lede" }, g.line),
+      h("div", { class: "article" }, h("span", { class: "eyebrow" }, g.mins + " min read"), h("h1", { style: "font-size:clamp(38px,5vw,60px);margin-bottom:16px" }, g.n), h("p", { class: "lede" }, g.line), TF.takes.guides[g.id] ? h("blockquote", { class: "pull" }, TF.takes.guides[g.id]) : null,
         g.sections.map((s) => [h("h2", null, s.h), s.p ? h("p", null, s.p) : null, s.list ? list(s.list) : null]),
         h("div", { class: "pager" }, h("a", { href: "#/guide/" + prv.id }, h("span", { class: "mono" }, "Previous"), h("b", null, prv.n)), h("a", { href: "#/guide/" + nxt.id, style: "text-align:right" }, h("span", { class: "mono" }, "Next"), h("b", null, nxt.n)))));
   };
@@ -435,7 +435,7 @@
     };
     const f = TF.fit;
     return h("div", { class: "view wrap" },
-      pageHead("Fit and silhouette", "How clothes should fit", "Fit changes how an outfit looks more than price, brand or color. These are the checkpoints a tailor uses."),
+      pageHead("Fit and silhouette", "How clothes should fit", "Fit changes how an outfit looks more than price, brand or color. These are the checks a tailor makes."),
       h("section", { class: "section" }, secHead("Four fits"), h("div", { class: "fitrow" }, f.types.map((t, i) => h("div", { class: "fitcard rv" }, h("span", { html: body([0.9, 1.06, 1.22, 1.5][i]) }), h("h4", null, t.n), h("p", { class: "muted", style: "margin:8px 0 0;font-size:14.5px" }, t.d))))),
       h("section", { class: "section" }, secHead("Trouser length and break"),
         h("div", { class: "breaks" }, f.breaks.map((b, i) => h("div", { class: "rv" }, h("span", { html: brk([112, 118, 127][i], [0, 1, 2][i]) }), h("h4", null, b.n), h("p", { class: "muted", style: "margin-top:6px" }, b.d))))),
@@ -528,6 +528,102 @@
       h("div", { style: "max-width:760px" }, bar, h("div", { style: "height:26px" }), body, h("button", { class: "btn ghost", onclick: () => { Object.keys(have).forEach((k) => delete have[k]); store.set("checklist", have); route(); } }, "Reset checklist")));
   };
 
+  /* ---------- style profile and personal plan ---------- */
+  const qById = {}; TF.questions.forEach((q) => (qById[q.id] = q));
+  const optLabel = (qid, v) => { const o = qById[qid].opts.find((x) => x[0] === v); return o ? o[1] : v; };
+  const TIER_COST = { 1: "Low cost", 2: "Mid cost", 3: "Higher cost" };
+  const take = (text, label) => text ? h("div", { class: "take" }, h("span", { class: "mono" }, label || "The stylist's take"), h("p", null, text)) : null;
+
+  V.profile = (_, q) => {
+    const prof = store.get("profile", null);
+    if (prof && prof.done && !(q && q.edit)) return planView(prof);
+    return quizView(prof || {});
+  };
+
+  function quizView(saved) {
+    const st = Object.assign({ life: [] }, saved); delete st.done;
+    const msg = h("p", { class: "muted", "aria-live": "polite" }), body = h("div");
+    const ready = () => ["frame", "height", "torso", "climate", "budget"].every((k) => st[k]) && st.life.length > 0;
+    function draw() {
+      body.replaceChildren(...TF.questions.map((qq, i) => h("div", { class: "qcard" },
+        h("span", { class: "num" }, String(i + 1).padStart(2, "0")), h("h3", null, qq.n), h("p", { class: "muted", style: "margin:2px 0 14px" }, qq.help),
+        qq.multi
+          ? h("div", { class: "chips", role: "group", "aria-label": qq.n }, qq.opts.map(([v, t]) => h("button", { class: "chip" + (st.life.includes(v) ? " on" : ""), "aria-pressed": st.life.includes(v) ? "true" : "false", onclick: () => { st.life = st.life.includes(v) ? st.life.filter((x) => x !== v) : st.life.concat(v); draw(); } }, t)))
+          : chipGroup(qq.opts, st[qq.id], (v) => { st[qq.id] = v; draw(); }, qq.n))));
+      msg.textContent = ready() ? "" : "Answer every question to build your plan.";
+    }
+    draw();
+    return h("div", { class: "view wrap" },
+      pageHead("Your style profile", "Tell us about your life, and get a plan", "Six questions, about two minutes. Your answers stay in this browser and are never sent anywhere. The plan is built from the same rules as the rest of the site, and every recommendation says why."),
+      h("div", { class: "quiz" }, body, h("div", { class: "btns", style: "margin-top:28px" }, h("button", { class: "btn", onclick: () => { if (!ready()) { msg.textContent = "Answer every question to build your plan."; return; } store.set("profile", Object.assign({}, st, { done: true })); if (location.hash === "#/profile") route(); else location.hash = "#/profile"; } }, "Make my plan"), msg)));
+  }
+
+  function planView(prof) {
+    const have = store.get("checklist", {});
+    const lifeList = prof.life;
+    const ess = {}; TF.essentials.forEach((g) => g.items.forEach(([k, label, id]) => (ess[k] = { label, id })));
+
+    // fit advice
+    const fit = [].concat(TF.fitRules.frame[prof.frame] || [], TF.fitRules.height[prof.height] || [], TF.fitRules.torso[prof.torso] || []);
+
+    // palettes
+    const combos = TF.combos.map((c) => { const m = TF.comboMeta[c.id] || { life: [], climate: [] }; return { c, s: m.life.filter((x) => lifeList.includes(x)).length * 2 + (m.climate.includes(prof.climate) ? 2 : 0) }; }).sort((a, b) => b.s - a.s).slice(0, 3).map((x) => x.c);
+
+    // buy order
+    const cap2 = { tight: 10, moderate: 15, flexible: 22 }[prof.budget] || 15;
+    const ranked = Object.entries(TF.planItems).filter(([k, m]) => ess[k] && (!m.climate || m.climate.includes(prof.climate)))
+      .map(([k, m]) => { const matches = m.life.filter((x) => lifeList.includes(x)); return { k, m, matches, score: m.tier * 10 - matches.length * 6 + (matches.length ? 0 : 8) - (prof.climate === "cold" && ["overcoat", "boots"].includes(k) ? 9 : 0) }; })
+      .sort((a, b) => a.score - b.score).slice(0, cap2);
+    const owned = ranked.filter((r) => have[r.k]), toBuy = ranked.filter((r) => !have[r.k]);
+
+    // outfits
+    const seasons = TF.climateSeasons[prof.climate] || [];
+    const scoreOutfit = (o, l) => (l ? (TF.lifeOcc[l] || []).some((x) => o.occ.includes(x)) : lifeList.some((lf) => (TF.lifeOcc[lf] || []).some((x) => o.occ.includes(x)))) ? 2 + (o.season.filter((x) => seasons.includes(x)).length >= Math.min(2, seasons.length) ? 2 : 0) : 0;
+    const outfits = TF.outfits.map((o) => ({ o, s: lifeList.reduce((n, l) => n + scoreOutfit(o, l), 0) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 6).map((x) => x.o);
+    const goTo = lifeList.map((l) => { const best = TF.outfits.map((o) => ({ o, s: scoreOutfit(o, l) })).sort((a, b) => b.s - a.s)[0]; return best && best.s > 0 ? [l, best.o] : null; }).filter(Boolean);
+
+    // three rules
+    const dressy = ["interview", "office", "out", "campus", "weekend", "outdoors"].find((l) => lifeList.includes(l));
+    const colorLine = lifeList.some((l) => ["office", "interview"].includes(l)) ? "navy, grey, white and brown" : lifeList.some((l) => ["campus", "weekend", "outdoors"].includes(l)) ? "stone, olive, denim and white" : "navy, black and grey";
+    const fabricLine = { cold: "wool, merino and leather", seasons: "wool in winter and cotton or linen in summer", mild: "cotton and fine wool you can layer", hot: "linen and light cotton" }[prof.climate];
+    const topFit = (TF.fitRules.frame[prof.frame] || [[""]])[0][0];
+    const rules = [
+      ["Fit before everything.", topFit + " Get the sleeves and trouser hems right before you buy anything new."],
+      ["Stay in your palette.", "Build on " + colorLine + ", in " + fabricLine + ". Add one accent color at a time."],
+      ["Dress one step above the room.", "For " + (TF.lifeLabel[dressy] || "your week") + ", start from the outfit linked below, then adjust."]
+    ];
+    const dressyOutfit = { interview: "interview-grey", office: "business-casual-blazer", out: "date-night", campus: "smart-everyday", weekend: "weekend", outdoors: "airport" }[dressy];
+
+    const toggle = (k, btn) => { have[k] = !have[k]; store.set("checklist", have); route(); };
+    const buyRow = (r, i) => h("li", { class: "buyrow" + (have[r.k] ? " done" : "") },
+      h("span", { class: "num" }, have[r.k] ? "✓" : String(i + 1).padStart(2, "0")),
+      tile(art(ess[r.k].id)),
+      h("div", { class: "grow" }, h("div", null, link("#/item/" + ess[r.k].id, ess[r.k].label), h("span", { class: "tag", style: "margin-left:10px" }, TIER_COST[r.m.cost])),
+        h("p", { class: "why" }, r.m.why + (r.matches.length ? " Useful for " + r.matches.map((x) => TF.lifeLabel[x]).join(", ") + "." : "")),
+        (prof.budget === "tight" && r.m.cost === 3) ? h("p", { class: "why" }, "On a tight budget: look secondhand or wait for a sale.") : null),
+      h("button", { class: "chip", onclick: () => toggle(r.k) }, have[r.k] ? "I do not own this" : "I own this"));
+
+    return h("div", { class: "view wrap" },
+      pageHead("Your style plan", "Here is how to dress for your life", "Built from your answers with the same rules used across the site. Change an answer and the plan changes with it."),
+      h("div", { class: "answers" }, [["frame", prof.frame], ["height", prof.height], ["torso", prof.torso], ["climate", prof.climate], ["budget", prof.budget]].map(([k, v]) => h("span", { class: "tag" }, optLabel(k, v).replace(/:.*$/, ""))), lifeList.map((l) => h("span", { class: "tag" }, optLabel("life", l)))),
+      h("div", { class: "btns", style: "margin:18px 0 8px" }, h("a", { class: "btn ghost", href: "#/profile?edit=1" }, "Edit my answers"), h("button", { class: "btn ghost", onclick: () => { store.set("profile", null); location.hash = "#/profile?edit=1"; } }, "Start over")),
+      h("section", { class: "section" }, secHead("1. How your clothes should fit"), h("p", { class: "lede", style: "margin:-8px 0 28px" }, "Fit is the one thing money cannot replace. These points come from your frame, height and proportions."),
+        h("div", { class: "grid g3" }, fit.map(([t, p]) => h("div", { class: "card rv", style: "padding:22px 22px 24px" }, h("h3", { style: "font-size:25px;margin-bottom:8px" }, t), h("p", null, p)))),
+        h("p", { class: "muted", style: "margin-top:20px" }, "More in the ", link("#/fit", "fit guide"), ".")),
+      h("section", { class: "section" }, secHead("2. Your palettes"), h("p", { class: "lede", style: "margin:-8px 0 28px" }, "Three combinations that suit " + lifeList.map((l) => TF.lifeLabel[l]).slice(0, 2).join(" and ") + " in your climate. Open one to see why it works."),
+        h("div", { class: "grid g3" }, combos.map(paletteCard))),
+      h("section", { class: "section" }, secHead("3. What to buy, in order"), h("p", { class: "lede", style: "margin:-8px 0 18px" }, TF.budgetNote[prof.budget]),
+        h("ol", { class: "buylist" }, toBuy.map(buyRow)),
+        owned.length ? h("details", { class: "owned" }, h("summary", null, "Already own (" + owned.length + ")"), h("ol", { class: "buylist" }, owned.map(buyRow))) : null,
+        h("p", { class: "muted", style: "margin-top:18px" }, "Ticks here and in the ", link("#/checklist", "wardrobe checklist"), " are the same list.")),
+      h("section", { class: "section" }, secHead("4. Outfits for your week", ["Open the lookbook", "#/lookbook"]),
+        goTo.length ? h("div", { class: "dl", style: "margin-bottom:34px" }, goTo.map(([l, o]) => [h("div", { class: "k" }, optLabel("life", l)), h("div", null, link("#/outfit/" + o.id, o.n), h("p", { class: "muted", style: "margin:2px 0 0" }, (TF.takes.outfits[o.id] || "")))])) : null,
+        h("div", { class: "grid g3" }, outfits.map(outfitCard))),
+      h("section", { class: "section" }, secHead("5. Your three rules"),
+        h("div", { class: "rules" }, rules.map(([t, p], i) => h("div", { class: "rule" }, h("span", { class: "num" }, "0" + (i + 1)), h("h3", null, t), h("p", null, p)))),
+        h("div", { class: "btns", style: "margin-top:26px" }, dressyOutfit ? h("a", { class: "btn", href: "#/outfit/" + dressyOutfit }, "See the starting outfit") : null, h("a", { class: "btn ghost", href: "#/builder" }, "Try it in the builder"))));
+  }
+
   /* ---------- router ---------- */
   let io;
   function observe(root) {
@@ -536,9 +632,9 @@
     io = io || new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -6% 0px" });
     els.forEach((e) => io.observe(e));
   }
-  const NAV = [["#/styles", "Styles", "styles"], ["#/encyclopedia", "Encyclopedia", "encyclopedia"], ["#/color", "Color", "color"], ["#/fit", "Fit", "fit"], ["#/lookbook", "Lookbook", "lookbook"], ["#/guides", "Guides", "guides"]];
+  const NAV = [["#/styles", "Styles", "styles"], ["#/encyclopedia", "Encyclopedia", "encyclopedia"], ["#/color", "Color", "color"], ["#/fit", "Fit", "fit"], ["#/lookbook", "Lookbook", "lookbook"], ["#/guides", "Guides", "guides"], ["#/profile", "My plan", "profile"]];
   const TOOLS = [["#/builder", "Outfit builder", "builder"], ["#/finder", "Style finder", "finder"], ["#/checklist", "Wardrobe checklist", "checklist"]];
-  const TITLES = { "": "Thread & Form: a men's style guide", styles: "Styles", encyclopedia: "Clothing encyclopedia", color: "Color guide", fit: "Fit guide", lookbook: "Lookbook", guides: "Guides", builder: "Outfit builder", finder: "Style finder", checklist: "Wardrobe checklist" };
+  const TITLES = { "": "Thread & Form: a men's style guide", profile: "Your style plan", styles: "Styles", encyclopedia: "Clothing encyclopedia", color: "Color guide", fit: "Fit guide", lookbook: "Lookbook", guides: "Guides", builder: "Outfit builder", finder: "Style finder", checklist: "Wardrobe checklist" };
   const ALIAS = { style: "styles", item: "encyclopedia", outfit: "lookbook", guide: "guides", palette: "color" };
 
   function buildNav(active) {

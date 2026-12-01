@@ -294,3 +294,31 @@ footer.foot { border-top: 1px solid var(--line); padding: 34px 0 44px; margin-to
 .ribbon-sw a:hover { flex: 2.4; } .ribbon-sw a:hover span, .ribbon-sw a:focus-visible span { opacity: 1; }
 @media (max-width: 1000px) { .around { grid-template-columns: 1fr; } .around .tile { max-width: 260px; } }
 @media (max-width: 640px) { .bigstripe { height: 110px; } .bigstripe span { font-size: 17px; } .ribbon-sw a span { display: none; } .stripes { margin-right: 8px; } .mark { font-size: 24px; } }
+
+/* ---- v3: stylist's take, quiz, plan ---- */
+.take { margin: 22px 0 6px; padding: 16px 20px 6px; border-left: 2px solid var(--brown); background: var(--paper); max-width: 62ch; }
+.take p { font-family: var(--serif); font-size: 22px; line-height: 1.4; margin: 4px 0 10px; color: var(--ink); }
+.pull { margin: 28px 0 8px; padding: 6px 0 6px 24px; border-left: 2px solid var(--brown); font-family: var(--serif); font-size: 30px; line-height: 1.25; font-style: italic; color: var(--ink); }
+.view > .take { margin-left: 0; }
+.quiz { max-width: 780px; padding-bottom: 72px; }
+.qcard { border-top: 1px solid var(--line); padding: 26px 0 28px; }
+.qcard h3 { margin: 4px 0 0; }
+.answers { display: flex; flex-wrap: wrap; gap: 0; margin-top: -6px; }
+.buylist { list-style: none; margin: 0; padding: 0; }
+.buyrow { display: flex; gap: 16px; align-items: flex-start; padding: 16px 0; border-top: 1px solid var(--line); }
+.buyrow:last-child { border-bottom: 1px solid var(--line); }
+.buyrow .num { width: 30px; flex: none; padding-top: 6px; }
+.buyrow .tile { width: 62px; height: 62px; padding: 6px; flex: none; }
+.buyrow .tile svg.art { width: 100%; }
+.buyrow .grow { flex: 1; min-width: 0; }
+.buyrow .grow a { font-family: var(--serif); font-size: 24px; }
+.buyrow .grow a:hover { color: var(--brown); }
+.buyrow p.why { margin: 4px 0 0; font-size: 14.5px; color: var(--muted); line-height: 1.5; }
+.buyrow.done { opacity: .6; }
+.buyrow .chip { flex: none; align-self: center; }
+.owned { margin-top: 22px; } .owned summary { cursor: pointer; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--brown); padding: 8px 0; }
+.rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--line); background: var(--paper); }
+.rule { padding: 28px 26px 30px; border-right: 1px solid var(--line); } .rule:last-child { border-right: 0; }
+.rule h3 { margin: 6px 0 8px; font-size: 27px; } .rule p { margin: 0; color: var(--ink2); }
+@media (max-width: 1000px) { .rules { grid-template-columns: 1fr; } .rule { border-right: 0; border-bottom: 1px solid var(--line); } .rule:last-child { border-bottom: 0; } }
+@media (max-width: 640px) { .buyrow { flex-wrap: wrap; } .buyrow .chip { margin-left: 46px; } .pull { font-size: 24px; } .take p { font-size: 20px; } }
