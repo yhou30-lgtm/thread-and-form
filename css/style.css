@@ -267,3 +267,30 @@ footer.foot { border-top: 1px solid var(--line); padding: 34px 0 44px; margin-to
   html { scroll-behavior: auto; }
   .view, .rv { animation: none; transition: none; opacity: 1; transform: none; }
 }
+
+/* ---- v2: palettes, reasoning, identity ---- */
+.stripes { display: inline-flex; gap: 2px; height: 22px; margin-right: 12px; vertical-align: -2px; }
+.stripes b { width: 4px; display: block; }
+.stripes b:nth-child(1) { background: #1B2433; } .stripes b:nth-child(2) { background: #B98B5E; } .stripes b:nth-child(3) { background: #6B7A5A; }
+.stripes b:nth-child(4) { background: #6E2B2F; } .stripes b:nth-child(5) { background: #B9B2A4; }
+.tile { background-color: var(--bg2); background-image: repeating-linear-gradient(0deg, rgba(60, 50, 30, .028) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(60, 50, 30, .02) 0 1px, transparent 1px 4px); }
+.stripe { display: flex; height: 7px; } .stripe span { flex: 1; }
+.stripe span:first-child { flex: 2; }
+.bigstripe { display: flex; height: 92px; margin: 26px 0 30px; border: 1px solid var(--line); }
+.bigstripe > div { flex: 1; padding: 12px 14px; display: flex; flex-direction: column; justify-content: flex-end; font-size: 13px; }
+.bigstripe > div:first-child { flex: 2; }
+.bigstripe span { font-family: var(--serif); font-size: 21px; line-height: 1.1; } .bigstripe em { font-style: normal; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
+.pairrows { border-top: 1px solid var(--line); margin-top: 12px; }
+.pairrow { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.pairrow .sw { flex: none; margin-top: 3px; } .pairrow p { margin: 2px 0 0; font-size: 14.5px; line-height: 1.5; }
+.around { display: grid; grid-template-columns: 220px 1fr; gap: 34px; align-items: start; }
+.around .tile { aspect-ratio: 1 / 1.8; border: 1px solid var(--line); }
+.piece-list p.why { margin: 3px 0 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+.piece-list li { align-items: flex-start; }
+.ribbon { padding: 8px 0 52px; }
+.ribbon-sw { display: flex; height: 64px; margin-top: 12px; border: 1px solid var(--line); }
+.ribbon-sw a { flex: 1; position: relative; display: flex; align-items: flex-end; padding: 8px 10px; transition: flex .45s var(--ease); overflow: hidden; }
+.ribbon-sw a span { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: inherit; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+.ribbon-sw a:hover { flex: 2.4; } .ribbon-sw a:hover span, .ribbon-sw a:focus-visible span { opacity: 1; }
+@media (max-width: 1000px) { .around { grid-template-columns: 1fr; } .around .tile { max-width: 260px; } }
+@media (max-width: 640px) { .bigstripe { height: 110px; } .bigstripe span { font-size: 17px; } .ribbon-sw a span { display: none; } .stripes { margin-right: 8px; } .mark { font-size: 24px; } }

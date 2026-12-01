@@ -74,17 +74,17 @@
   const vOpen = (c, inner) => P("M38 13 L50 54 L62 13 Q50 24 38 13Z", inner || "#EDE7DC") + P("M44 16 L50 30 L56 16 Q50 24 44 16Z", shade(inner || "#EDE7DC", -0.12));
 
   const outer = {
-    blazer: (c) =>
-      P(BODY_JK, c) + vOpen(c) + lapels(c, false) + buttons(shade(c, -0.5), [60, 72]) + cuffs(shade(c, -0.1), 79) +
+    blazer: (c, lg, x) =>
+      P(BODY_JK, c) + vOpen(c, x) + lapels(c, false) + buttons(shade(c, -0.5), [60, 72]) + cuffs(shade(c, -0.1), 79) +
       R(56, 44, 12, 11, shade(c, -0.08)).replace(/\/>$/, ` stroke="${shade(c, -0.3)}"/>`) + L("M30 84 L48 84", shade(c, -0.2)) + L("M52 84 L70 84", shade(c, -0.2)),
-    "suit-jacket": (c) =>
-      P(BODY_JK, c) + vOpen(c) + lapels(c, true) + buttons(shade(c, -0.5), [60, 74]) + cuffs(shade(c, -0.08), 79) +
+    "suit-jacket": (c, lg, x) =>
+      P(BODY_JK, c) + vOpen(c, x) + lapels(c, true) + buttons(shade(c, -0.5), [60, 74]) + cuffs(shade(c, -0.08), 79) +
       L("M58 40 L67 41", shade(c, -0.4), 1.6) + L("M30 80 L45 80", shade(c, -0.4), 1.6) + L("M55 80 L70 80", shade(c, -0.4), 1.6) + L("M50 56 L50 96", shade(c, -0.2)),
-    overcoat: (c, lg) =>
-      P(coatBody(lg ? 138 : 99), c) + P("M40 12 L50 56 L60 12Z", "#E8E1D4") + P("M34 10 L50 62 L38 52 L24 24Z", shade(c, -0.22)) + P("M66 10 L50 62 L62 52 L76 24Z", shade(c, -0.15)) +
+    overcoat: (c, lg, x) =>
+      P(coatBody(lg ? 138 : 99), c) + P("M40 12 L50 56 L60 12Z", x || "#E8E1D4") + P("M34 10 L50 62 L38 52 L24 24Z", shade(c, -0.22)) + P("M66 10 L50 62 L62 52 L76 24Z", shade(c, -0.15)) +
       buttons(shade(c, -0.55), lg ? [66, 82, 98, 114] : [66, 80]) + cuffs(shade(c, -0.12), 79) + L("M30 84 L45 84", shade(c, -0.4), 1.6) + L("M55 84 L70 84", shade(c, -0.4), 1.6) + (lg ? L("M50 56 L50 138", shade(c, -0.25), 1) : ""),
-    "trench-coat": (c, lg) =>
-      P(coatBody(lg ? 138 : 99), c) + P("M40 12 L50 56 L60 12Z", shade(c, -0.1)) + P("M33 10 L48 30 L42 42 L26 24Z", shade(c, -0.18)) + P("M67 10 L52 30 L58 42 L74 24Z", shade(c, -0.12)) +
+    "trench-coat": (c, lg, x) =>
+      P(coatBody(lg ? 138 : 99), c) + P("M40 12 L50 56 L60 12Z", x || shade(c, -0.1)) + P("M33 10 L48 30 L42 42 L26 24Z", shade(c, -0.18)) + P("M67 10 L52 30 L58 42 L74 24Z", shade(c, -0.12)) +
       R(8, 56, 84, 0.1, c) + P("M26 58 L74 58 L74 66 L26 66Z", shade(c, -0.22)) + R(46, 58, 8, 8, "none").replace('fill="none"', `fill="none" stroke="${shade(c, -0.55)}" stroke-width="1.4"`) +
       dots([42, 58], 74, 1.6, shade(c, -0.55)) + dots([42, 58], 84, 1.6, shade(c, -0.55)) + (lg ? dots([42, 58], 98, 1.6, shade(c, -0.55)) + dots([42, 58], 112, 1.6, shade(c, -0.55)) + L("M50 66 L50 138", shade(c, -0.3), 1) : "") + P("M32 12 L44 12 L44 20 L32 22Z", shade(c, -0.25)) + P("M68 12 L56 12 L56 20 L68 22Z", shade(c, -0.25)) + cuffs(shade(c, -0.22), 79),
     "bomber-jacket": (c) =>
@@ -166,7 +166,7 @@
 
   /* ---------- full figure ---------- */
   const SKIN = "#D8CDBD";
-  const place = (key, color, x, y, sx, sy, lg) => `<g transform="translate(${x} ${y}) scale(${sx} ${sy == null ? sx : sy})">${ART[key] ? ART[key](color, lg) : ""}</g>`;
+  const place = (key, color, x, y, sx, sy, lg, inner) => `<g transform="translate(${x} ${y}) scale(${sx} ${sy == null ? sx : sy})">${ART[key] ? ART[key](color, lg, inner) : ""}</g>`;
 
   // sel: { head, top, outer, bottom, shoes, acc: [] } each { id, c }
   TF.figure = function (sel, opts) {
@@ -189,7 +189,7 @@
     if (tie) g += `<g transform="translate(86 68) scale(.28 .62)">${ART.ties(tie.a.c)}</g>`;
     const scarf = accOf("scarves");
     if (scarf) g += place("scarves", scarf.a.c, 66, 50, 0.68);
-    if (o && it(o)) g += place(o.id, o.c, 36, 66, 1.28, 1.28, true);
+    if (o && it(o)) g += place(o.id, o.c, 36, 66, 1.28, 1.28, true, t ? t.c : undefined);
     const sq = accOf("pocket-squares");
     if (sq) g += place("pocket-squares", sq.a.c, 116, 104, 0.22);
     if (h && it(h)) g += place(h.id, h.c, 66, -8, 0.68);

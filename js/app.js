@@ -85,7 +85,7 @@
   function outfitCard(o) {
     return h("a", { class: "card rv", href: "#/outfit/" + o.id },
       tile(figure(o.pieces, o.n), "fig"),
-      h("div", { class: "body" }, h("span", { class: "mono" }, o.style), h("h3", null, o.n), h("p", null, o.occ.join(", ") + " · " + o.season.join(", "))));
+      h("div", { class: "body" }, h("span", { class: "mono" }, "No. " + String(TF.outfits.indexOf(o) + 1).padStart(2, "0") + " · " + o.style), h("h3", null, o.n), h("p", null, o.occ.join(", ") + " · " + o.season.join(", "))));
   }
   function secHead(title, more) {
     return h("div", { class: "sec-head" }, h("h2", null, title), more ? h("a", { class: "more", href: more[1] }, more[0]) : null);
@@ -108,6 +108,78 @@
   }
   const outfitsWith = (id) => TF.outfits.filter((o) => Object.values(o.pieces).flat().some((p) => p && p.id === id));
 
+  /* ---------- reasoning and "build around a piece" ---------- */
+  const rgbOf = (x) => { const n = parseInt(String(x).slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  function palOf(hex) {
+    const t = rgbOf(hex); let best = TF.palette[0], d = Infinity;
+    TF.palette.forEach((p) => { const r = rgbOf(p.hex), e = (r[0] - t[0]) ** 2 + (r[1] - t[1]) ** 2 + (r[2] - t[2]) ** 2; if (e < d) { d = e; best = p; } });
+    return best;
+  }
+  const hexByName = (name) => { const m = TF.palette.find((x) => x.n.toLowerCase() === name.toLowerCase()); return m ? m.hex : null; };
+  const WARM = ["cream", "stone", "camel", "brown", "rust", "olive"];
+  function reasonFor(pa, pb) {
+    const la = hexToHsl(pa.hex)[2], lb = hexToHsl(pb.hex)[2];
+    const first = Math.abs(la - lb) >= 0.35 ? "strong light-dark contrast keeps it crisp" : "close in tone, so the look stays soft";
+    let second;
+    if (pa.neutral && pb.neutral) second = "both are neutrals, so nothing competes";
+    else if (WARM.includes(pa.id) !== WARM.includes(pb.id)) second = "the warm and cool mix adds balance";
+    else second = "they share a temperature, so they sit together calmly";
+    return cap(first) + ", and " + second + ".";
+  }
+  function buildAround(baseId, hex, mode) {
+    const base = byId[baseId], pal = palOf(hex), baseL = hexToHsl(hex)[2];
+    const partners = pal.pair.map(hexByName).filter(Boolean).filter((x) => x.toLowerCase() !== pal.hex.toLowerCase());
+    const bf = FORMAL[baseId] != null ? FORMAL[baseId] : 2;
+    const tf = Math.max(0, Math.min(4, bf + (mode === "smart" ? 1 : -1)));
+    const sel = { acc: [] }, lines = [], used = new Set();
+    if (["head", "top", "outer", "bottom", "shoes"].includes(base.slot)) sel[base.slot] = { id: baseId, c: hex }; else sel.acc.push({ id: baseId, c: hex });
+    const pick = (target) => {
+      const pool = partners.filter((x) => !used.has(x)), from = pool.length ? pool : partners;
+      const best = from.slice().sort((a, b) => Math.abs(hexToHsl(a)[2] - target) - Math.abs(hexToHsl(b)[2] - target))[0];
+      used.add(best); return best;
+    };
+    const dark = baseL < 0.35, shoeHex = /^Black/i.test(pal.shoes) ? "#1E1E1E" : "#5B4636";
+    const targets = { top: dark ? 0.85 : 0.3, bottom: dark ? 0.55 : 0.25, outer: dark ? 0.55 : 0.25 };
+    const wanted = ["top", "bottom", "outer", "shoes"].filter((s) => s !== base.slot && (s !== "outer" || mode === "smart"));
+    wanted.forEach((slot) => {
+      const cands = TF.items.filter((i) => i.slot === slot && FORMAL[i.id] != null);
+      const scored = cands.map((i) => ({ i, s: Math.abs(FORMAL[i.id] - tf) + (i.s.some((x) => base.s.includes(x)) ? 0 : 1) - 0.25 * i.st.filter((x) => base.st.includes(x)).length })).sort((a, b) => a.s - b.s);
+      const it = scored[0].i; let c = slot === "shoes" ? shoeHex : pick(targets[slot]);
+      if (it.id === "jeans" && !["#1B2433", "#3F5F85", "#1E1E1E", "#3B3B3B"].includes(c)) c = "#3F5F85";
+      sel[slot] = { id: it.id, c };
+      const optional = slot === "outer" && base.slot === "top"; // a jacket would hide the piece, so it is only suggested
+      if (optional) delete sel.outer;
+      lines.push({ slot, optional, item: it, c, why: slot === "shoes" ? "Suggested shoes for " + pal.n.toLowerCase() + ": " + pal.shoes.toLowerCase().replace(/\.$/, "") + "." : reasonFor(pal, palOf(c)) });
+    });
+    const shoeC = sel.shoes ? sel.shoes.c : shoeHex;
+    if (sel.bottom && sel.bottom.id !== "shorts" && tf >= 1.5) sel.acc.push({ id: "belts", c: shoeC });
+    if (tf >= 1.5) sel.acc.push({ id: "watches", c: shoeC });
+    if (tf >= 3.5 && sel.top && ["dress-shirt", "oxford-shirt"].includes(sel.top.id)) sel.acc.push({ id: "ties", c: pick(0.3) });
+    return { sel, lines, pal, tf };
+  }
+  const SLOT_LABEL = { head: "Headwear", top: "Top", outer: "Outerwear", bottom: "Trousers", shoes: "Shoes" };
+  function aroundPanel(baseId, hex) {
+    const box = h("div"); let mode = store.get("aroundMode", "smart");
+    function draw() {
+      const r = buildAround(baseId, hex, mode), say = (TF.colorNotes[r.pal.id] || {}).say || "";
+      box.replaceChildren(h("div", { class: "around" },
+        tile(figure(r.sel, "Outfit built around your piece"), "fig"),
+        h("div", null,
+          chipGroup([["smart", "Smarter"], ["easy", "More relaxed"]], mode, (v) => { mode = v; store.set("aroundMode", v); draw(); }, "Style of outfit"),
+          h("p", { class: "muted", style: "margin:14px 0 6px" }, byId[baseId].n + " in " + r.pal.n.toLowerCase() + ". " + say),
+          h("ul", { class: "piece-list" },
+            h("li", null, tile(art(baseId, hex)), h("div", null, h("span", { class: "mono" }, "Your piece"), h("div", null, link("#/item/" + baseId, byId[baseId].n), " in " + r.pal.n.toLowerCase()))),
+            r.lines.map((l) => h("li", null, tile(art(l.item.id, l.c)), h("div", null, h("span", { class: "mono" }, l.optional ? "Optional layer on top" : SLOT_LABEL[l.slot]), h("div", null, link("#/item/" + l.item.id, l.item.n), " in " + colorName(l.c).toLowerCase()), h("p", { class: "why" }, l.why))))),
+          h("div", { class: "btns", style: "margin-top:20px" }, h("button", { class: "btn ghost", onclick: () => { store.set("builder", JSON.parse(JSON.stringify(r.sel))); location.hash = "#/builder"; } }, "Open in the builder")))));
+    }
+    draw(); return box;
+  }
+  const stripe = (colors, cls) => h("div", { class: "stripe " + (cls || "") }, colors.map((c) => h("span", { style: "background:" + c.hex, title: c.n })));
+  function paletteCard(c) {
+    return h("a", { class: "card rv", href: "#/palette/" + c.id }, tile(figure(c.pieces, c.n), "fig"), stripe(c.colors),
+      h("div", { class: "body" }, h("span", { class: "mono" }, "Palette"), h("h3", null, c.n), h("p", null, c.impression)));
+  }
+
   /* ---------- views ---------- */
   const V = {};
 
@@ -121,6 +193,7 @@
           h("p", { class: "lede" }, "Thread & Form teaches the fundamentals: how clothes are made, how they should fit, how colors combine, and how to build a wardrobe that works for years. It explains the reasoning, so you can make your own decisions."),
           h("div", { class: "btns" }, h("a", { class: "btn", href: "#/encyclopedia" }, "Open the encyclopedia"), h("a", { class: "btn ghost", href: "#/builder" }, "Build an outfit"))),
         h("div", { class: "hero-art" }, hero.map((o) => h("a", { href: "#/outfit/" + o.id, "aria-label": o.n }, tile(figure(o.pieces, o.n), "fig"))))),
+      h("div", { class: "wrap" }, h("div", { class: "ribbon rv" }, h("span", { class: "mono" }, "The working palette"), h("div", { class: "ribbon-sw" }, ["navy", "charcoal", "stone", "camel", "olive", "burgundy", "rust", "cream"].map((id) => { const c = TF.palette.find((x) => x.id === id); return h("a", { href: "#/color", style: "background:" + c.hex + ";color:" + (hexToHsl(c.hex)[2] > 0.6 ? "#1F1F1F" : "#fff"), title: c.n, "aria-label": c.n }, h("span", null, c.n)); })))),
       h("div", { class: "wrap" },
         h("div", { class: "pillars rv" },
           h("a", { class: "pillar", href: "#/styles" }, h("span", { class: "num" }, "01"), h("h3", null, "Styles"), h("p", null, "Business, casual and seasonal dress, with the occasions, key pieces and mistakes for each."), h("span", { class: "more" }, "Browse styles")),
@@ -129,6 +202,9 @@
       h("section", { class: "section" }, h("div", { class: "wrap" },
         secHead("From the lookbook", ["All outfits", "#/lookbook"]),
         h("div", { class: "grid g4" }, ["interview-grey", "smart-everyday", "autumn-layers", "winter-overcoat"].map((i) => outfitCard(outfitById[i]))))),
+      h("section", { class: "section" }, h("div", { class: "wrap" },
+        secHead("Palettes you can wear", ["All palettes", "#/color"]),
+        h("div", { class: "grid g4" }, TF.combos.slice(0, 4).map(paletteCard)))),
       h("section", { class: "section" }, h("div", { class: "wrap two" },
         h("div", null, h("span", { class: "eyebrow" }, "Principles"), h("h2", null, "Three ideas that do most of the work"),
           h("p", { class: "lede", style: "margin-top:18px" }, "Almost every good outfit follows them. The rest of the site shows how.")),
@@ -213,10 +289,11 @@
     const holder = h("div"); let cur = it.col;
     const draw = () => holder.replaceChildren(tile(art(it.id, cur, "art"), "big"));
     draw();
+    const around = h("div"); const paintAround = () => around.replaceChildren(aroundPanel(it.id, cur));
     const rowSw = h("div", { class: "swatches", style: "margin-top:16px" });
     const sws = [it.col, "#1B2433", "#3B3B3B", "#CDBFA9", "#5B4636", "#6B7A5A", "#EDE9E0", "#6E2B2F"];
-    const paintSw = () => rowSw.replaceChildren(...uniq(sws).map((c) => h("button", { class: "swbtn" + (c === cur ? " on" : ""), style: "background:" + c, "aria-label": "Show in " + colorName(c), onclick: () => { cur = c; draw(); paintSw(); } })));
-    paintSw();
+    const paintSw = () => rowSw.replaceChildren(...uniq(sws).map((c) => h("button", { class: "swbtn" + (c === cur ? " on" : ""), style: "background:" + c, "aria-label": "Show in " + colorName(c), onclick: () => { cur = c; draw(); paintSw(); paintAround(); } })));
+    paintSw(); paintAround();
     const f = (title, body) => h("div", { class: "fact" }, h("h4", null, title), body);
     const ex = outfitsWith(it.id);
     return h("div", { class: "view wrap" },
@@ -233,6 +310,7 @@
         f("Recommended colors and fabrics", h("p", null, it.colors)),
         f("Fit and sizing", h("p", null, it.fit)),
         f("Common mistakes", list(it.mist)))),
+      h("section", { class: "section" }, secHead("Build an outfit around this piece"), h("p", { class: "lede", style: "margin:-8px 0 28px" }, "Pick a color above. The suggestions below follow the color matching rules, and each one says why."), around),
       h("section", { class: "section" }, secHead("Example outfits"),
         ex.length ? h("div", { class: "grid g4" }, ex.slice(0, 4).map(outfitCard)) : h("p", { class: "muted" }, "No full outfit features this piece yet. Try it in the builder."),
         h("div", { class: "btns", style: "margin-top:24px" }, h("a", { class: "btn ghost", href: "#/builder" }, "Try it in the builder"))),
@@ -287,38 +365,65 @@
         h("div", { class: "pager" }, h("a", { href: "#/guide/" + prv.id }, h("span", { class: "mono" }, "Previous"), h("b", null, prv.n)), h("a", { href: "#/guide/" + nxt.id, style: "text-align:right" }, h("span", { class: "mono" }, "Next"), h("b", null, nxt.n)))));
   };
 
-  /* ---------- color guide + matcher ---------- */
+  /* ---------- color guide + matcher + palettes ---------- */
   V.color = () => {
-    let cur = store.get("color", "navy");
+    let cur = store.get("color", "navy"), itemId = store.get("colorItem", "sweater");
     const tool = h("div");
     function draw() {
       const p = TF.palette.find((x) => x.id === cur) || TF.palette[8];
-      const hex2 = (name) => { const m = TF.palette.find((x) => x.n.toLowerCase() === name.toLowerCase()); return m ? m.hex : null; };
+      const note = TF.colorNotes[p.id] || {};
       const [hh, s, l] = hexToHsl(p.hex);
       const comp = hslToHex(hh + 180, Math.min(s, 0.45), Math.max(0.3, Math.min(l, 0.5))), an1 = hslToHex(hh - 30, s, l), an2 = hslToHex(hh + 30, s, l);
       const mono = [Math.max(0.12, l - 0.18), l, Math.min(0.88, l + 0.2), Math.min(0.94, l + 0.38)].map((x) => hslToHex(hh, s, x));
-      const bottomHex = hex2(p.pair[0]) || "#CDBFA9", brownShoes = !/^Black/i.test(p.shoes);
-      const top = p.id === "white" || p.id === "cream" ? "oxford-shirt" : "sweater";
-      const pieces = { top: { id: top, c: p.hex }, bottom: { id: "chinos", c: p.id === "stone" ? "#1B2433" : bottomHex }, shoes: { id: "derby-shoes", c: brownShoes ? "#5B4636" : "#1E1E1E" }, acc: [{ id: "belts", c: brownShoes ? "#5B4636" : "#1E1E1E" }] };
+      const groups = [["Tops", "top"], ["Outerwear", "outer"], ["Trousers", "bottom"], ["Shoes", "shoes"]];
+      const itemSelect = h("select", { "aria-label": "Garment", onchange: (e) => { itemId = e.target.value; store.set("colorItem", itemId); draw(); } },
+        groups.map(([lab, slot]) => h("optgroup", { label: lab }, TF.items.filter((i) => i.slot === slot).map((i) => h("option", { value: i.id, selected: i.id === itemId ? true : null }, i.n)))));
       tool.replaceChildren(h("div", { class: "colortool" },
         h("div", null,
-          h("span", { class: "field-label" }, "Choose a clothing color"),
+          h("span", { class: "field-label" }, "1. Choose a color"),
           h("div", { class: "pal" }, TF.palette.map((c) => h("button", { class: "palbtn" + (c.id === cur ? " on" : ""), "aria-pressed": c.id === cur ? "true" : "false", onclick: () => { cur = c.id; store.set("color", cur); draw(); } }, h("span", { class: "sw", style: "background:" + c.hex }), c.n))),
-          h("h3", { style: "margin:34px 0 12px" }, p.n + " works with"),
-          h("div", { class: "pairs" }, p.pair.map((n) => h("span", { class: "pair" }, sw(hex2(n) || "#ccc"), n))),
-          h("div", { class: "dl", style: "margin-top:28px" }, h("div", { class: "k" }, "Shoes and belt"), h("div", null, p.shoes), h("div", { class: "k" }, "Watch out for"), h("div", null, p.avoid)),
+          h("div", { class: "dl", style: "margin-top:28px" },
+            h("div", { class: "k" }, "What it says"), h("div", null, note.say || ""),
+            h("div", { class: "k" }, "When to wear it"), h("div", null, note.when || ""),
+            h("div", { class: "k" }, "Accessories"), h("div", null, note.acc || ""),
+            h("div", { class: "k" }, "Shoes and belt"), h("div", null, p.shoes),
+            h("div", { class: "k" }, "Watch out for"), h("div", null, p.avoid)),
+          h("h3", { style: "margin:34px 0 4px" }, p.n + " works with"),
+          h("div", { class: "pairrows" }, p.pair.map((n) => { const hx = hexByName(n), pb = TF.palette.find((x) => x.n.toLowerCase() === n.toLowerCase());
+            return h("div", { class: "pairrow" }, sw(hx || "#ccc"), h("div", null, h("b", null, n), h("p", { class: "muted" }, pb ? reasonFor(p, pb) : ""))); })),
           h("h3", { style: "margin:34px 0 12px" }, "By the color wheel"),
           h("div", { class: "dl" },
             h("div", { class: "k" }, "Complementary"), h("div", null, h("span", { class: "swatches" }, sw(p.hex), sw(comp)), h("p", { class: "muted", style: "margin:8px 0 0" }, "Opposite on the wheel. Use sparingly, as an accent.")),
             h("div", { class: "k" }, "Analogous"), h("div", null, h("span", { class: "swatches" }, sw(an1), sw(p.hex), sw(an2)), h("p", { class: "muted", style: "margin:8px 0 0" }, "Neighbors on the wheel. Calm and harmonious.")),
             h("div", { class: "k" }, "Monochrome"), h("div", null, h("span", { class: "swatches" }, mono.map(sw)), h("p", { class: "muted", style: "margin:8px 0 0" }, "One hue in several values. Vary the textures.")))),
-        h("div", null, tile(figure(pieces, "Outfit built around " + p.n), "fig"), h("p", { class: "muted", style: "margin-top:12px;font-size:14px" }, "A starting outfit built around " + p.n.toLowerCase() + ". Open the builder to change it."))));
+        h("div", null,
+          h("span", { class: "field-label" }, "2. Choose a garment in " + p.n.toLowerCase()), itemSelect,
+          h("div", { style: "margin-top:22px" }, aroundPanel(itemId, p.hex)))));
     }
     draw();
     return h("div", { class: "view wrap" },
-      pageHead("Color coordination", "How colors work together", "Color in menswear is about restraint. Learn the few rules, then use the matcher to see what goes with each color you own."),
+      pageHead("Color coordination", "How colors work together", "Color in menswear is about restraint. Choose a color and a garment, and the site builds complete outfits around it and explains each choice."),
       h("section", { class: "section" }, secHead("Color matching tool"), tool),
+      h("section", { class: "section" }, secHead("Palettes you can wear"), h("p", { class: "lede", style: "margin:-8px 0 30px" }, "Ten tested combinations. Open one to see why it works, what impression it gives, and when to wear it."), h("div", { class: "grid g5" }, TF.combos.map(paletteCard))),
       h("section", { class: "section" }, secHead("The principles"), h("div", { class: "theory" }, TF.colorTheory.map((t) => h("div", { class: "fact rv" }, h("h4", null, t.h), t.p ? h("p", null, t.p) : null, t.list ? list(t.list) : null, t.sw ? h("div", { class: "swatches" }, t.sw.map(sw)) : null)))));
+  };
+
+  V.palette = (id) => {
+    const c = TF.combos.find((x) => x.id === id); if (!c) return noItem("palette");
+    const i = TF.combos.indexOf(c), nxt = TF.combos[(i + 1) % TF.combos.length], prv = TF.combos[(i - 1 + TF.combos.length) % TF.combos.length];
+    const pcs = [["Headwear", c.pieces.head], ["Top", c.pieces.top], ["Outerwear", c.pieces.outer], ["Trousers", c.pieces.bottom], ["Shoes", c.pieces.shoes]].concat((c.pieces.acc || []).map((a) => ["Accessory", a])).filter((x) => x[1]);
+    const f = (t, body) => h("div", { class: "fact" }, h("h4", null, t), h("p", null, body));
+    return h("div", { class: "view wrap" },
+      h("div", { class: "crumb" }, link("#/color", "Color"), " / Palettes"),
+      h("div", { class: "outfit-top" },
+        tile(figure(c.pieces, c.n), "fig"),
+        h("div", null, h("span", { class: "eyebrow" }, "Color palette"), h("h1", null, c.n), h("p", { class: "lede", style: "margin-top:18px" }, c.impression),
+          h("div", { class: "bigstripe" }, c.colors.map((k) => h("div", { style: "background:" + k.hex + ";color:" + (hexToHsl(k.hex)[2] > 0.6 ? "#1F1F1F" : "#fff") }, h("span", null, k.n), h("em", null, k.role)))),
+          f("Why it works", c.why), f("When to wear it", c.when), f("Shoes", c.shoes), f("Accessories", c.acc), f("What to avoid", c.avoid),
+          h("h3", { style: "margin:34px 0 8px" }, "The pieces"),
+          h("ul", { class: "piece-list" }, pcs.map(([lab, p]) => h("li", null, tile(art(p.id, p.c)), h("div", null, h("span", { class: "mono" }, lab), h("div", null, link("#/item/" + p.id, byId[p.id].n), " in " + colorName(p.c).toLowerCase()))))),
+          h("div", { class: "btns", style: "margin-top:28px" }, h("button", { class: "btn", onclick: () => { store.set("builder", JSON.parse(JSON.stringify(c.pieces))); location.hash = "#/builder"; } }, "Open in the builder"), h("a", { class: "btn ghost", href: "#/color" }, "Build around a piece")))),
+      h("div", { class: "pager" }, h("a", { href: "#/palette/" + prv.id }, h("span", { class: "mono" }, "Previous"), h("b", null, prv.n)), h("a", { href: "#/palette/" + nxt.id, style: "text-align:right" }, h("span", { class: "mono" }, "Next"), h("b", null, nxt.n))));
   };
 
   /* ---------- fit guide ---------- */
@@ -434,7 +539,7 @@
   const NAV = [["#/styles", "Styles", "styles"], ["#/encyclopedia", "Encyclopedia", "encyclopedia"], ["#/color", "Color", "color"], ["#/fit", "Fit", "fit"], ["#/lookbook", "Lookbook", "lookbook"], ["#/guides", "Guides", "guides"]];
   const TOOLS = [["#/builder", "Outfit builder", "builder"], ["#/finder", "Style finder", "finder"], ["#/checklist", "Wardrobe checklist", "checklist"]];
   const TITLES = { "": "Thread & Form: a men's style guide", styles: "Styles", encyclopedia: "Clothing encyclopedia", color: "Color guide", fit: "Fit guide", lookbook: "Lookbook", guides: "Guides", builder: "Outfit builder", finder: "Style finder", checklist: "Wardrobe checklist" };
-  const ALIAS = { style: "styles", item: "encyclopedia", outfit: "lookbook", guide: "guides" };
+  const ALIAS = { style: "styles", item: "encyclopedia", outfit: "lookbook", guide: "guides", palette: "color" };
 
   function buildNav(active) {
     const nav = document.getElementById("nav"); const isTool = TOOLS.some((t) => t[2] === active);
@@ -452,7 +557,7 @@
     try { view = fn ? fn(arg, q) : noItem("page"); } catch (e) { console.error(e); view = noItem("page"); }
     app.replaceChildren(view); observe(app); window.scrollTo(0, 0);
     let t = TITLES[name] || "Thread & Form";
-    if (name === "item" && byId[arg]) t = byId[arg].n; if (name === "outfit" && outfitById[arg]) t = outfitById[arg].n;
+    if (name === "item" && byId[arg]) t = byId[arg].n; if (name === "outfit" && outfitById[arg]) t = outfitById[arg].n; if (name === "palette") { const pc = TF.combos.find((x) => x.id === arg); if (pc) t = pc.n; }
     if (name === "style") { const s = TF.styles.find((x) => x.id === arg); if (s) t = s.n; } if (name === "guide") { const g = TF.guides.find((x) => x.id === arg); if (g) t = g.n; }
     document.title = name === "" ? t : t + " | Thread & Form";
     buildNav(name); document.getElementById("nav").classList.remove("open"); document.getElementById("burger").setAttribute("aria-expanded", "false");
